@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Synchronization
 import Testing
 @testable import PurrthroughCore
 
@@ -16,7 +17,9 @@ struct IssueProofOfWorkTests {
 
     @Test(arguments: [0, 8, 12]) func solvesTokenColonNonce(difficulty: Int) async throws {
         let token = "purrthrough-v1-test"
-        let nonce = try await IssueProofOfWork.solve(.init(token: token, difficulty: difficulty, expiresAt: .now.addingTimeInterval(30)))
+        let now = Date(timeIntervalSince1970: 0)
+        let challenge = IssueChallenge(token: token, difficulty: difficulty, deadline: now.addingTimeInterval(30))
+        let nonce = try await IssueProofOfWork.solve(challenge, now: { now })
         let digest = Array(SHA256.hash(data: Data("\(token):\(nonce)".utf8)))
         if difficulty == 0 {
             #expect(nonce == "0")
@@ -27,17 +30,32 @@ struct IssueProofOfWorkTests {
         }
     }
 
+    @Test func solverChecksInjectedClockWhileHashing() async {
+        let deadline = Date(timeIntervalSince1970: 30)
+        let clockReads = Mutex(0)
+        let challenge = IssueChallenge(token: "purrthrough-v1-test", difficulty: 8, deadline: deadline)
+        await #expect(throws: IssueProofOfWork.Expired.self) {
+            try await IssueProofOfWork.solve(challenge, now: {
+                clockReads.withLock { reads in
+                    reads += 1
+                    // The first valid nonce is 530, so let hashing start before advancing the clock.
+                    return reads <= 2 ? deadline.addingTimeInterval(-1) : deadline
+                }
+            })
+        }
+    }
+
     @Test func expiredAndCancelledChallengesNeverProduceANonce() async {
         await #expect(throws: IssueProofOfWork.Expired.self) {
-            try await IssueProofOfWork.solve(.init(token: "expired", difficulty: 0, expiresAt: .distantPast))
+            try await IssueProofOfWork.solve(.init(token: "expired", difficulty: 0, deadline: .distantPast), now: { .now })
         }
         let cancelled = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return try await IssueProofOfWork.solve(.init(token: "cancelled", difficulty: 24, expiresAt: .distantFuture))
+            return try await IssueProofOfWork.solve(.init(token: "cancelled", difficulty: 24, deadline: .distantFuture), now: { .now })
         }
         await #expect(throws: CancellationError.self) { try await cancelled.value }
         await #expect(throws: IssueIntakeError.unexpectedResponse) {
-            try await IssueProofOfWork.solve(.init(token: "bad difficulty", difficulty: 25, expiresAt: .distantFuture))
+            try await IssueProofOfWork.solve(.init(token: "bad difficulty", difficulty: 25, deadline: .distantFuture), now: { .now })
         }
     }
 }

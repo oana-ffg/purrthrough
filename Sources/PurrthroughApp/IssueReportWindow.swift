@@ -15,8 +15,10 @@ final class IssueReportWindow: NSObject, NSWindowDelegate {
     func show() {
         if window?.isVisible != true, model.submitted { model.clear() }
         if window == nil {
-            let view = IssueReportView(model: model) { [playthrough, model] in
+            let view = IssueReportView(model: model, snapshot: { [playthrough, model] in
                 playthrough.issueDiagnostics(appVersion: model.appVersion)
+            }) { [weak self] in
+                self?.window?.close()
             }
             let newWindow = NSWindow(contentViewController: NSHostingController(rootView: view))
             newWindow.title = "Report Issue"
@@ -189,13 +191,14 @@ private final class IssueReportModel {
 private struct IssueReportView: View {
     @Bindable var model: IssueReportModel
     let snapshot: () -> IssueDiagnostics
+    let close: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if model.submitted {
                 Label("Your report was submitted.", systemImage: "checkmark.circle.fill")
                     .font(.headline)
-                Button("Done") { NSApp.keyWindow?.close() }
+                Button("Done", action: close)
                     .keyboardShortcut(.defaultAction)
             } else {
                 form
@@ -223,6 +226,9 @@ private struct IssueReportView: View {
             Toggle("Include diagnostic logs", isOn: Binding(get: { model.includesDiagnostics }, set: { enabled in
                 if enabled { model.loadDiagnostics(snapshot()) } else { model.removeDiagnostics() }
             }))
+            Text("Reports include your app version and macOS version even when diagnostic logs are off.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             if model.isLoadingDiagnostics {
                 ProgressView("Preparing diagnostic preview…").controlSize(.small)
             }
@@ -263,7 +269,7 @@ private struct IssueReportView: View {
                 HStack {
                     Button("Copy Report") { model.copyReport() }
                     if model.fields.includeLogs { Button("Copy Diagnostics") { model.copyDiagnostics() } }
-                    Button("Open GitHub Issues") { NSWorkspace.shared.open(IssueReportDetails.issuesURL) }
+                    Button("Open Public GitHub Issues") { NSWorkspace.shared.open(IssueReportDetails.issuesURL) }
                 }
                 if let copied = model.copied { Text(copied).font(.caption).foregroundStyle(.secondary) }
             }
@@ -275,7 +281,6 @@ private struct IssueReportView: View {
                 } else {
                     Button(failure == nil ? "Submit Report" : "Try Again") { model.submit() }
                         .disabled(model.isLoadingDiagnostics || waiting || failure == .retryExpired || failure?.isConflict == true)
-                        .keyboardShortcut(.defaultAction)
                 }
             }
         }

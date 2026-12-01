@@ -19,8 +19,8 @@ enum IssueIntakeError: Error, Equatable {
     var message: String {
         switch self {
         case .version, .os: "Purrthrough couldn’t prepare its version information. You can report the issue on GitHub."
-        case .summary: "Enter a summary on one line, up to 160 UTF-16 code units."
-        case .description: "Enter a description between 1 and 4,000 UTF-16 code units."
+        case .summary: "Enter a summary on one line, up to 160 characters."
+        case .description: "Enter a description between 1 and 4,000 characters."
         case .email: "Enter a single email address or leave the reply field blank."
         case .invalidChallenge: "The submission check expired or was rejected. Please try again."
         case .invalidReport: "The report service rejected the report. Check the fields and try again."
@@ -42,7 +42,7 @@ enum IssueIntakeError: Error, Equatable {
 
 struct IssueIntakeClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
-    typealias Solver = @Sendable (IssueChallenge) async throws -> String
+    typealias Solver = @Sendable (IssueChallenge, @escaping @Sendable () -> Date) async throws -> String
 
     private static let challengeURL = URL(string: "https://issue-intake.firefungames.workers.dev/v1/challenge")!
     private static let reportsURL = URL(string: "https://issue-intake.firefungames.workers.dev/v1/reports")!
@@ -69,12 +69,13 @@ struct IssueIntakeClient: Sendable {
             try attempt.checkRetry(at: now())
             do {
                 let challenge = try await fetchChallenge()
-                guard now() < challenge.expiresAt else { throw IssueProofOfWork.Expired() }
-                let nonce = try await solve(challenge)
+                guard now() < challenge.deadline else { throw IssueProofOfWork.Expired() }
+                let nonce = try await solve(challenge, now)
                 let body = try attempt.details.encoded(reportID: attempt.id, token: challenge.token, nonce: nonce)
                 try Task.checkCancellation()
-                try attempt.checkRetry(at: now())
-                guard now() < challenge.expiresAt else { throw IssueProofOfWork.Expired() }
+                let sendingAt = now()
+                try attempt.checkRetry(at: sendingAt)
+                guard sendingAt < challenge.deadline else { throw IssueProofOfWork.Expired() }
                 try await post(body, reportID: attempt.id)
                 return
             } catch is IssueProofOfWork.Expired {
@@ -94,6 +95,7 @@ struct IssueIntakeClient: Sendable {
             let expiresAt: String
         }
         let (data, response) = try await request(URLRequest(url: Self.challengeURL))
+        let receivedAt = now()
         guard response.statusCode == 200 else { throw responseError(data, response) }
         guard let wire = try? JSONDecoder().decode(WireChallenge.self, from: data),
               !wire.token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -102,7 +104,19 @@ struct IssueIntakeClient: Sendable {
                 ?? (try? Date.ISO8601FormatStyle().parse(wire.expiresAt)) else {
             throw IssueIntakeError.unexpectedResponse
         }
-        return IssueChallenge(token: wire.token, difficulty: wire.difficulty, expiresAt: expiresAt)
+        // Compare timestamps from the same clock to derive the time left to solve.
+        let serverDate = response.value(forHTTPHeaderField: "Date").flatMap(Self.parseHTTPDate)
+        let timeToLive = serverDate.map { min(max(0, expiresAt.timeIntervalSince($0)), 300) } ?? 270
+        return IssueChallenge(token: wire.token, difficulty: wire.difficulty,
+                              deadline: receivedAt.addingTimeInterval(timeToLive))
+    }
+
+    private static func parseHTTPDate(_ value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        return formatter.date(from: value)
     }
 
     private func post(_ body: Data, reportID: UUID) async throws {
@@ -118,7 +132,7 @@ struct IssueIntakeClient: Sendable {
         let (data, response) = try await request(upload)
         guard [200, 201].contains(response.statusCode) else { throw responseError(data, response) }
         guard let receipt = try? JSONDecoder().decode(Receipt.self, from: data), receipt.ok,
-              receipt.reportId == reportID.uuidString,
+              receipt.reportId.lowercased() == reportID.uuidString.lowercased(),
               response.statusCode == 201 || receipt.duplicate == true else {
             throw IssueIntakeError.unexpectedResponse
         }

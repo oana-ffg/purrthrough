@@ -5,12 +5,13 @@ import Testing
 struct IssueIntakeClientTests {
     private static let now = Date(timeIntervalSince1970: 1_800_000_000)
     private static let fresh = Self.now.addingTimeInterval(300)
+    private static let serverDateHeader = "Fri, 15 Jan 2027 08:00:00 GMT"
 
     private actor Server {
         enum Step: Sendable {
-            case challenge(String, Date = IssueIntakeClientTests.fresh, Int = 0)
+            case challenge(String, Date = IssueIntakeClientTests.fresh, Int = 0, dateHeader: String? = nil)
             case failure(Int, String, header: Int? = nil, body: Int? = nil)
-            case receipt(Int, matchingID: Bool = true)
+            case receipt(Int, matchingID: Bool = true, lowercaseID: Bool = false)
             case network(URLError.Code)
         }
 
@@ -26,8 +27,9 @@ struct IssueIntakeClientTests {
             var headers: [String: String] = [:]
             let body: [String: Any]
             switch step {
-            case let .challenge(token, expiry, difficulty):
+            case let .challenge(token, expiry, difficulty, dateHeader):
                 status = 200
+                headers["Date"] = dateHeader
                 body = ["token": token, "expiresAt": expiry.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
                         "difficulty": difficulty]
             case let .failure(code, error, header, retrySeconds):
@@ -36,10 +38,11 @@ struct IssueIntakeClientTests {
                 var failure: [String: Any] = ["ok": false, "error": error, "message": "Wire error"]
                 failure["retryAfterSeconds"] = retrySeconds
                 body = failure
-            case let .receipt(code, matchingID):
+            case let .receipt(code, matchingID, lowercaseID):
                 status = code
                 let upload = try Self.upload(from: request)
-                let id = matchingID ? try #require(upload["reportId"] as? String) : UUID().uuidString
+                let reportID = matchingID ? try #require(upload["reportId"] as? String) : UUID().uuidString
+                let id = lowercaseID ? reportID.lowercased() : reportID
                 body = code == 200 ? ["ok": true, "reportId": id, "duplicate": true] : ["ok": true, "reportId": id]
             case let .network(code):
                 throw URLError(code)
@@ -58,16 +61,17 @@ struct IssueIntakeClientTests {
 
     private func attempt(started: Date = Self.now, diagnostics: String? = nil) throws -> IssueReportAttempt {
         let fields = IssueReportFields(message: "Input stopped", diagnostics: diagnostics)
-        return try IssueReportAttempt(id: UUID(), details: IssueReportDetails(fields: fields, appVersion: "0.2.0", os: "macOS 15"),
+        let reportID = try #require(UUID(uuidString: "01890F10-1234-4567-89AB-0123456789AB"))
+        return try IssueReportAttempt(id: reportID, details: IssueReportDetails(fields: fields, appVersion: "0.2.0", os: "macOS 15"),
                                       started: started)
     }
 
     private func client(_ server: Server, now: Date = Self.now) -> IssueIntakeClient {
-        IssueIntakeClient(transport: { try await server.send($0) }, solve: { _ in "0" }, now: { now })
+        IssueIntakeClient(transport: { try await server.send($0) }, now: { now })
     }
 
-    @Test(arguments: [200, 201]) func acceptsMatchingReceipts(status: Int) async throws {
-        let server = Server([.challenge("token"), .receipt(status)])
+    @Test(arguments: [200, 201], [true, false]) func acceptsMatchingReceipts(status: Int, lowercaseID: Bool) async throws {
+        let server = Server([.challenge("token"), .receipt(status, lowercaseID: lowercaseID)])
         let attempt = try attempt()
         try await client(server).submit(attempt)
         let requests = await server.requests
@@ -81,6 +85,30 @@ struct IssueIntakeClientTests {
         let json = try Server.upload(from: post)
         #expect(json["reportId"] as? String == attempt.id.uuidString)
         #expect(json["challengeNonce"] as? String == "0")
+    }
+
+    @Test(arguments: [-600.0, 600.0]) func validChallengeSolvesWithClockSkew(offset: TimeInterval) async throws {
+        let localTime = Self.now.addingTimeInterval(offset)
+        let server = Server([.challenge("purrthrough-v1-test", Self.fresh, 8, dateHeader: Self.serverDateHeader),
+                             .receipt(201)])
+        try await client(server, now: localTime).submit(attempt(started: localTime))
+        let requests = await server.requests
+        #expect(requests.map(\.httpMethod) == ["GET", "POST"])
+        let payload = try Server.upload(from: #require(requests.last))
+        #expect(payload["challengeNonce"] as? String == "530")
+    }
+
+    @Test(arguments: [nil, 120, 600] as [TimeInterval?])
+    func challengeDeadlineUsesBoundedServerLifetime(remaining: TimeInterval?) async throws {
+        let expiresAt = Self.now.addingTimeInterval(remaining ?? 300)
+        let dateHeader = remaining == nil ? nil : Self.serverDateHeader
+        let server = Server([.challenge("token", expiresAt, dateHeader: dateHeader), .receipt(201)])
+        let client = IssueIntakeClient(transport: { try await server.send($0) }, solve: { challenge, now in
+            let expectedLifetime = remaining.map { min($0, 300) } ?? 270
+            #expect(challenge.deadline == now().addingTimeInterval(expectedLifetime))
+            return "0"
+        }, now: { Self.now })
+        try await client.submit(attempt())
     }
 
     @Test func rejectsMismatchedSuccessReceipt() async throws {
@@ -107,7 +135,8 @@ struct IssueIntakeClientTests {
     }
 
     @Test func expiryBeforeSendingRefreshesWithoutUploadingExpiredToken() async throws {
-        let server = Server([.challenge("stale", Self.now), .challenge("fresh"), .receipt(201)])
+        let server = Server([.challenge("stale", Self.now.addingTimeInterval(-10), dateHeader: Self.serverDateHeader),
+                             .challenge("fresh"), .receipt(201)])
         try await client(server).submit(attempt())
         let requests = await server.requests
         #expect(requests.map(\.httpMethod) == ["GET", "GET", "POST"])
@@ -117,7 +146,7 @@ struct IssueIntakeClientTests {
 
     @Test func expiryWhileSolvingRefreshesChallenge() async throws {
         let server = Server([.challenge("stale"), .challenge("fresh"), .receipt(201)])
-        let client = IssueIntakeClient(transport: { try await server.send($0) }, solve: { challenge in
+        let client = IssueIntakeClient(transport: { try await server.send($0) }, solve: { challenge, _ in
             if challenge.token == "stale" { throw IssueProofOfWork.Expired() }
             return "0"
         }, now: { Self.now })
@@ -186,7 +215,7 @@ struct IssueIntakeClientTests {
 
     @Test func cancelledSolverCannotPostEvenIfItReturnsANonce() async throws {
         let server = Server([.challenge("token")])
-        let client = IssueIntakeClient(transport: { try await server.send($0) }, solve: { _ in
+        let client = IssueIntakeClient(transport: { try await server.send($0) }, solve: { _, _ in
             withUnsafeCurrentTask { $0?.cancel() }
             return "0"
         }, now: { Self.now })

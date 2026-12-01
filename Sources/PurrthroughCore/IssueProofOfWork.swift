@@ -4,7 +4,7 @@ import Foundation
 struct IssueChallenge: Sendable {
     let token: String
     let difficulty: Int
-    let expiresAt: Date
+    let deadline: Date
 }
 
 enum IssueProofOfWork {
@@ -23,10 +23,10 @@ enum IssueProofOfWork {
         return false
     }
 
-    static func solve(_ challenge: IssueChallenge) async throws -> String {
+    static func solve(_ challenge: IssueChallenge, now: @escaping @Sendable () -> Date) async throws -> String {
         guard (0...24).contains(challenge.difficulty) else { throw IssueIntakeError.unexpectedResponse }
         try Task.checkCancellation()
-        guard Date.now < challenge.expiresAt else { throw Expired() }
+        guard now() < challenge.deadline else { throw Expired() }
         if challenge.difficulty == 0 { return "0" }
 
         let worker = Task.detached(priority: .userInitiated) {
@@ -36,7 +36,7 @@ enum IssueProofOfWork {
             while true {
                 if counter.isMultiple(of: 256) {
                     try Task.checkCancellation()
-                    guard Date.now < challenge.expiresAt else { throw Expired() }
+                    guard now() < challenge.deadline else { throw Expired() }
                 }
                 let nonce = String(counter)
                 var hash = prefix
