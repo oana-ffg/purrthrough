@@ -87,4 +87,8 @@ Signed releases are produced locally by `scripts/release.py`. See [docs/releases
 - A virtual microphone that mixes Line In with your real microphone, for recording or calls.
 - Playing two inputs at once.
 
-MIT licensed. Support: purrthrough@firefungames.com
+MIT licensed.
+
+To report a problem, choose **Report Issue…** from the Purrthrough menu bar icon
+or the About window. You can review diagnostic logs before choosing to send them.
+You can also use [GitHub Issues](https://github.com/oana-ffg/purrthrough/issues).

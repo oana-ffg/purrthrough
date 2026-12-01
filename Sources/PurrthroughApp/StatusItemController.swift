@@ -14,11 +14,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let playthrough: PlaythroughController
     private let updater: UpdateController
+    private let issueReport: IssueReportWindow
     private var updateIssue: String?
 
     init(playthrough: PlaythroughController, updater: UpdateController) {
         self.playthrough = playthrough
         self.updater = updater
+        issueReport = IssueReportWindow(playthrough: playthrough)
         super.init()
         let menu = NSMenu()
         menu.delegate = self
@@ -79,6 +81,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(check)
         if let updateIssue { menu.addItem(disabled(updateIssue)) }
         menu.addItem(.separator())
+        menu.addItem(action("Report Issue…", #selector(reportIssue)))
         menu.addItem(action("About Purrthrough", #selector(showAbout)))
         menu.addItem(action("Quit Purrthrough", #selector(quit), key: "q"))
     }
@@ -184,8 +187,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func showAbout() {
-        NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(nil)
+        issueReport.showAbout()
+    }
+
+    @objc private func reportIssue() {
+        issueReport.show()
     }
 
     @objc private func quit() {

@@ -12,6 +12,7 @@ import CoreAudio
 /// which may be a Bluetooth headset microphone, and that forces the headset into
 /// call mode.
 final class OutputPlayer {
+    static let sourceChannels: AVAudioChannelCount = 2
     let deviceName: String
     private let engine = AVAudioEngine()
     private let varispeed = AVAudioUnitVarispeed()
@@ -21,7 +22,7 @@ final class OutputPlayer {
     init(device: AudioDeviceID, sampleRate: Double, ring: StereoRingBuffer, gain: PlaybackGain,
          onConfigurationChange: @escaping @MainActor () -> Void) throws {
         deviceName = try AudioHardware.name(of: device)
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2) else {
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: Self.sourceChannels) else {
             throw AudioHardwareError(operation: "Creating a \(sampleRate) Hz stereo format", status: -1)
         }
         // Runs on the output device's realtime thread.

@@ -11,6 +11,7 @@ import Synchronization
 /// microphone forces the headset into low-quality call mode.
 final class InputCapture: @unchecked Sendable {
     private(set) var sampleRate: Double = 0
+    let channelCount: Int
     private let unit: AudioUnit
     private let ring: StereoRingBuffer
     private let meter: PeakMeter
@@ -35,6 +36,7 @@ final class InputCapture: @unchecked Sendable {
         unit = instance!
         self.ring = ring
         self.meter = meter
+        channelCount = channels
         bufferList = AudioBufferList.allocate(maximumBuffers: channels)
         channelBuffers = .allocate(capacity: channels)
         for index in 0..<channels {

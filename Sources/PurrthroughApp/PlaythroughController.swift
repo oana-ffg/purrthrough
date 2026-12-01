@@ -39,8 +39,34 @@ final class PlaythroughController {
     private let defaults = UserDefaults.standard
     private let log = Logger(subsystem: "com.firefungames.purrthrough", category: "playthrough")
 
+    private let diagnosticLog = IssueDiagnosticLog()
+    private var lastDiagnosticFormat: (format: IssueDiagnostics.AudioFormat, uptime: TimeInterval)?
+
     private(set) var status: PlaythroughStatus = .off {
-        didSet { if status != oldValue { onStatusChange?() } }
+        didSet {
+            guard status != oldValue else { return }
+            switch status {
+            case .needsMicrophoneAccess: diagnosticLog.record(.microphoneAccessNeeded, failure: true)
+            case .waitingForInput: diagnosticLog.record(.inputUnavailable, failure: true)
+            default: break
+            }
+            onStatusChange?()
+        }
+    }
+
+    func issueDiagnostics(appVersion: String) -> IssueDiagnostics {
+        let currentFailure: IssueAudioEvent? = switch status {
+        case .needsMicrophoneAccess: .microphoneAccessNeeded
+        case .waitingForInput: .inputUnavailable
+        case .failed: .audioSetupFailed
+        default: nil
+        }
+        let format = lastDiagnosticFormat.flatMap { snapshot in
+            capture != nil || ProcessInfo.processInfo.systemUptime - snapshot.uptime < IssueDiagnostics.recentInterval
+                ? snapshot.format : nil
+        }
+        return IssueDiagnostics(appVersion: appVersion, macOSVersion: ProcessInfo.processInfo.operatingSystemVersion,
+                                audioFailure: currentFailure ?? diagnosticLog.recentFailure, format: format)
     }
     var onStatusChange: (() -> Void)?
 
@@ -259,6 +285,10 @@ final class PlaythroughController {
         self.capture = capture
         captureUID = uid
         captureDevice = device
+        let format = IssueDiagnostics.AudioFormat(inputRate: capture.sampleRate, inputChannels: capture.channelCount,
+                                                  playbackChannels: Int(OutputPlayer.sourceChannels))
+        lastDiagnosticFormat = (format, ProcessInfo.processInfo.systemUptime)
+        diagnosticLog.record(.captureStarted)
         log.info("Capturing \(uid, privacy: .public) at \(rate) Hz")
         startTicking()
     }
@@ -278,6 +308,7 @@ final class PlaythroughController {
         drift?.reset()
         if let drift { ring.requestTrim(toFill: drift.targetFrames) }
         resetProgress()
+        diagnosticLog.record(.playbackStarted)
         log.info("Playing to \(player.deviceName, privacy: .public)")
     }
 
@@ -325,6 +356,7 @@ final class PlaythroughController {
         self.drift = drift
 
         if let failures = capture?.takeRenderFailures(), failures > 0 {
+            diagnosticLog.record(.inputRenderFailed, failure: true)
             log.error("Input render failed \(failures) times")
         }
         ticks += 1
@@ -341,8 +373,10 @@ final class PlaythroughController {
         } else if now - lastProgress.at > Self.stallTimeout {
             // A device stopped delivering or consuming audio without telling us.
             if inputMoved {
+                diagnosticLog.record(.outputStalled, failure: true)
                 restartOutput(reason: "output stalled")
             } else {
+                diagnosticLog.record(.inputStalled, failure: true)
                 restart(reason: "input stalled")
             }
         }
@@ -383,6 +417,9 @@ final class PlaythroughController {
         tickTimer?.invalidate()
         tickTimer = nil
         stopPlayer()
+        if let snapshot = lastDiagnosticFormat, capture != nil {
+            lastDiagnosticFormat = (snapshot.format, ProcessInfo.processInfo.systemUptime)
+        }
         capture?.stop()
         capture = nil
         captureUID = nil
@@ -402,6 +439,7 @@ final class PlaythroughController {
     }
 
     private func fail(_ message: String) {
+        diagnosticLog.record(.audioSetupFailed, failure: true)
         log.error("\(message, privacy: .public)")
         teardown()
         status = .failed(message)

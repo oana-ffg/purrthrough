@@ -11,17 +11,22 @@
 		10A38D46FC13AD90F50C8C55 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C4D1EA174BF41E4ECFC2B7D /* AppKit.framework */; };
 		1C92A5E87555A6AC17D8F5F3 /* PlaythroughController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F1F0A72DECA32A89F85E828 /* PlaythroughController.swift */; };
 		22DAA3446B2B146278236A9A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B937C4D642E53441425A0FA /* AppDelegate.swift */; };
+		374BB5D74A2A849AF27BCD44 /* IssueReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 672187F79C164A86AC07F122 /* IssueReport.swift */; };
+		38AEA0D6EE9D9505E019273B /* IssueProofOfWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4C195CD6F5E033F5FA12ACB /* IssueProofOfWork.swift */; };
 		48F5C83E7867D4C789AC9E61 /* InputSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850469E5153553962BD2175D /* InputSelection.swift */; };
 		523B6809887EBEA09B3F0340 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1D6E55E48A3702BE8A403167 /* ServiceManagement.framework */; };
 		536DAB9D4B26A5D0C8717BD9 /* AudioHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = C46E2F0497CD3F80AB4C371D /* AudioHardware.swift */; };
 		59A400D812AAE9FC2AF284A5 /* DriftController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E61CB73A152DFEC7A35ECFC /* DriftController.swift */; };
+		6B5C910325FEFAEE0F9C9CB7 /* IssueDiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C076AF24E889BBF448161B /* IssueDiagnosticLog.swift */; };
 		76CDCBFD167ED2197F9C075E /* PlaybackGain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7989A45008A98E9BA352F36A /* PlaybackGain.swift */; };
 		7B685154F877BFE67F5EAA14 /* OutputPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F33A798736FC651F0F9E7557 /* OutputPlayer.swift */; };
 		7EA8549F0D658A7C6FD7C716 /* LatencyPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1F9C81774874585FB743F60 /* LatencyPlan.swift */; };
 		7FB97801BF20A41FD8B2524D /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BCB963BD9888A73EBF792A7C /* AudioToolbox.framework */; };
 		84C5C2D0A58AD2FAC1F99415 /* VolumeMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C813B8AB10980A0FDC9991 /* VolumeMenuView.swift */; };
+		874A5A4E8199F1BEDAA61094 /* IssueDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68B98CB518B20D0C55CA1838 /* IssueDiagnostics.swift */; };
 		8AE4DB15DDF054D6F1A76A20 /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE734DACB2C321F6B9333A1B /* StatusItemController.swift */; };
 		8CA3902DE35DE163C777297F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 24475F93296ABC19A211914C /* Assets.xcassets */; };
+		8EAF06BD1A058D6506852357 /* IssueIntakeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24DDA8D3221A14F60A8C07A6 /* IssueIntakeClient.swift */; };
 		A414320BA19C7945B8AFE1D4 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4EC42E7A7AFDC5E79D7090AF /* AVFoundation.framework */; };
 		B07D8B8CCC6AB298564630FC /* SilenceGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059C085416F8EB7AC51BE7CC /* SilenceGate.swift */; };
 		B3BF838443AB69D47DB591F8 /* InputCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24D5D6093D85D7906CC5F381 /* InputCapture.swift */; };
@@ -29,6 +34,7 @@
 		C0B89D3539DC043E92F048CC /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C8161C25EBF6B808717C8039 /* CoreAudio.framework */; };
 		C1CAE7DA0385DA757CA4CAA1 /* PeakMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25242AA5EC04442299DADFDF /* PeakMeter.swift */; };
 		C972F7EB13EC0482A349C17C /* UpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08386803583F0EADB7045BB4 /* UpdateController.swift */; };
+		E5E4FAFB320F105E9E0D98BE /* IssueReportWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2DCEAB0A892B1E3BA88C86 /* IssueReportWindow.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,21 +45,27 @@
 		1D6E55E48A3702BE8A403167 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 		24475F93296ABC19A211914C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		24D5D6093D85D7906CC5F381 /* InputCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputCapture.swift; sourceTree = "<group>"; };
+		24DDA8D3221A14F60A8C07A6 /* IssueIntakeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueIntakeClient.swift; sourceTree = "<group>"; };
 		25242AA5EC04442299DADFDF /* PeakMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeakMeter.swift; sourceTree = "<group>"; };
 		3FE0C19C6E82FFDD3C9BAC6C /* StereoRingBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoRingBuffer.swift; sourceTree = "<group>"; };
 		4B937C4D642E53441425A0FA /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		4EC42E7A7AFDC5E79D7090AF /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		672187F79C164A86AC07F122 /* IssueReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueReport.swift; sourceTree = "<group>"; };
+		68B98CB518B20D0C55CA1838 /* IssueDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueDiagnostics.swift; sourceTree = "<group>"; };
 		7989A45008A98E9BA352F36A /* PlaybackGain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackGain.swift; sourceTree = "<group>"; };
 		7E61CB73A152DFEC7A35ECFC /* DriftController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftController.swift; sourceTree = "<group>"; };
 		83C813B8AB10980A0FDC9991 /* VolumeMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeMenuView.swift; sourceTree = "<group>"; };
 		850469E5153553962BD2175D /* InputSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputSelection.swift; sourceTree = "<group>"; };
 		BCB963BD9888A73EBF792A7C /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
 		C1F9C81774874585FB743F60 /* LatencyPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatencyPlan.swift; sourceTree = "<group>"; };
+		C3C076AF24E889BBF448161B /* IssueDiagnosticLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueDiagnosticLog.swift; sourceTree = "<group>"; };
 		C46E2F0497CD3F80AB4C371D /* AudioHardware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioHardware.swift; sourceTree = "<group>"; };
 		C8161C25EBF6B808717C8039 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
 		C82ECEA1C3C72EE030624EB9 /* Purrthrough.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Purrthrough.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC2DCEAB0A892B1E3BA88C86 /* IssueReportWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueReportWindow.swift; sourceTree = "<group>"; };
 		CE734DACB2C321F6B9333A1B /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		F33A798736FC651F0F9E7557 /* OutputPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputPlayer.swift; sourceTree = "<group>"; };
+		F4C195CD6F5E033F5FA12ACB /* IssueProofOfWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueProofOfWork.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -87,6 +99,10 @@
 			children = (
 				7E61CB73A152DFEC7A35ECFC /* DriftController.swift */,
 				850469E5153553962BD2175D /* InputSelection.swift */,
+				68B98CB518B20D0C55CA1838 /* IssueDiagnostics.swift */,
+				24DDA8D3221A14F60A8C07A6 /* IssueIntakeClient.swift */,
+				F4C195CD6F5E033F5FA12ACB /* IssueProofOfWork.swift */,
+				672187F79C164A86AC07F122 /* IssueReport.swift */,
 				C1F9C81774874585FB743F60 /* LatencyPlan.swift */,
 				25242AA5EC04442299DADFDF /* PeakMeter.swift */,
 				7989A45008A98E9BA352F36A /* PlaybackGain.swift */,
@@ -122,6 +138,8 @@
 				4B937C4D642E53441425A0FA /* AppDelegate.swift */,
 				C46E2F0497CD3F80AB4C371D /* AudioHardware.swift */,
 				24D5D6093D85D7906CC5F381 /* InputCapture.swift */,
+				C3C076AF24E889BBF448161B /* IssueDiagnosticLog.swift */,
+				CC2DCEAB0A892B1E3BA88C86 /* IssueReportWindow.swift */,
 				F33A798736FC651F0F9E7557 /* OutputPlayer.swift */,
 				0F1F0A72DECA32A89F85E828 /* PlaythroughController.swift */,
 				CE734DACB2C321F6B9333A1B /* StatusItemController.swift */,
@@ -229,6 +247,12 @@
 				59A400D812AAE9FC2AF284A5 /* DriftController.swift in Sources */,
 				B3BF838443AB69D47DB591F8 /* InputCapture.swift in Sources */,
 				48F5C83E7867D4C789AC9E61 /* InputSelection.swift in Sources */,
+				6B5C910325FEFAEE0F9C9CB7 /* IssueDiagnosticLog.swift in Sources */,
+				874A5A4E8199F1BEDAA61094 /* IssueDiagnostics.swift in Sources */,
+				8EAF06BD1A058D6506852357 /* IssueIntakeClient.swift in Sources */,
+				38AEA0D6EE9D9505E019273B /* IssueProofOfWork.swift in Sources */,
+				374BB5D74A2A849AF27BCD44 /* IssueReport.swift in Sources */,
+				E5E4FAFB320F105E9E0D98BE /* IssueReportWindow.swift in Sources */,
 				7EA8549F0D658A7C6FD7C716 /* LatencyPlan.swift in Sources */,
 				7B685154F877BFE67F5EAA14 /* OutputPlayer.swift in Sources */,
 				C1CAE7DA0385DA757CA4CAA1 /* PeakMeter.swift in Sources */,
