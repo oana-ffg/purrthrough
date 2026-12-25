@@ -123,4 +123,22 @@ struct IssueReportTests {
         history.startSeparateReport(for: original)
         #expect(try history.attempt(for: original, at: retryAt).id != first.id)
     }
+
+    @Test func aDuplicateOrPendingReportDoesNotBlockADifferentOne() throws {
+        let now = Date.now
+        let retryAt = now.addingTimeInterval(3_600)
+        for failure in [IssueIntakeError.duplicateReport(retryAt), .pending(retryAt)] {
+            var history = IssueReportHistory()
+            let original = try details(fields())
+            let different = try details(fields(message: "The volume slider does nothing"))
+            let first = try history.attempt(for: original, at: now)
+            history.record(failure, for: original)
+            history.edited()
+            #expect(history.failure(for: different, at: now) == nil)
+            #expect(try history.attempt(for: different, at: now).id != first.id)
+            // The same report still has to wait.
+            #expect(history.failure(for: original, at: now) == failure)
+            #expect(throws: failure) { try history.attempt(for: original, at: now) }
+        }
+    }
 }
