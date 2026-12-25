@@ -56,6 +56,19 @@ struct BurstyDevicesTests {
         #expect(ring.totalDropped == 0)
     }
 
+    @Test func switchingToAnOutputWithSmallerPullsRestoresTheShortDelay() {
+        let ring = run(inputChunk: 256, outputChunk: 4096, outputPPMSlow: 0, seconds: 1)
+        func targetFrames() -> Int {
+            LatencyPlan(sampleRate: 48_000, largestRead: ring.largestRead, largestWrite: ring.largestWrite).targetFrames
+        }
+        #expect(targetFrames() == 4096 + 256 + 480)
+        ring.resetLargestRead()
+        var left = [Float](repeating: 0, count: 512)
+        var right = left
+        ring.read(left: &left, right: &right, frames: 512)
+        #expect(targetFrames() == 1920)
+    }
+
     @Test func planCoversBothChunkSizes() {
         let plan = LatencyPlan(sampleRate: 48_000, largestRead: 4096, largestWrite: 512)
         #expect(plan.targetFrames == 4096 + 512 + 480)

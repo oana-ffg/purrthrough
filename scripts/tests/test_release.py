@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,17 @@ class ReleaseGuards(unittest.TestCase):
             self.assertEqual(enclosure.attrib["length"], str(archive.stat().st_size))
             self.assertEqual(enclosure.attrib[f"{{{release.SPARKLE_NS}}}edSignature"], "public-signature")
             self.assertEqual(enclosure.attrib["url"], "https://github.com/oana-ffg/purrthrough/releases/download/v0.1.0/Purrthrough-0.1.0.zip")
+
+    def test_updates_are_only_offered_to_macos_versions_the_app_runs_on(self):
+        project = (release.ROOT / "Purrthrough.xcodeproj/project.pbxproj").read_text()
+        built_for = set(re.findall(r"MACOSX_DEPLOYMENT_TARGET = ([0-9.]+);", project))
+        with tempfile.TemporaryDirectory() as root:
+            archive = Path(root) / "Purrthrough-0.1.0.zip"
+            archive.write_bytes(b"test archive")
+            feed = Path(root) / "appcast.xml"
+            release.write_appcast(feed, archive, "public-signature", "0.1.0", "1")
+            offered_to = ET.parse(feed).findtext(f"./channel/item/{{{release.SPARKLE_NS}}}minimumSystemVersion")
+        self.assertEqual(built_for, {offered_to})
 
     def test_only_the_app_is_signed_with_audio_input_entitlement(self):
         app = Path("/tmp/Purrthrough.app")
