@@ -16,8 +16,8 @@ enum IssueIntakeError: Error, Equatable {
 
     var isConflict: Bool { self == .conflict }
 
-    /// The service matched this report's content, so its delay says nothing about
-    /// other reports. Rate limits and outages hold back every report.
+    /// The service matched this report's ID or content, so its delay says nothing
+    /// about other reports. Rate limits and outages hold back every report.
     var concernsOnlyThisReport: Bool {
         switch self {
         case .pending, .duplicateReport: true
