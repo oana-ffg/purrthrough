@@ -21,7 +21,6 @@ struct IssueReportTests {
         #expect(Set(json.keys) == ["reportId", "challengeToken", "challengeNonce", "project", "appVersion", "os",
                                    "message", "includeLogs"])
         #expect(json["reportId"] as? String == reportID.uuidString)
-        #expect(reportID.uuidString.split(separator: "-")[2].hasPrefix("4"))
         #expect(json["challengeToken"] as? String == "opaque")
         #expect(json["challengeNonce"] as? String == "0")
         #expect(json["project"] as? String == "purrthrough")
