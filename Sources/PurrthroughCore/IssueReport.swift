@@ -147,7 +147,7 @@ struct IssueReportHistory {
 
     mutating func record(_ failure: IssueIntakeError, for details: IssueReportDetails) {
         attempts[details]?.failure = failure
-        if failure.retryAt != nil { cooldown = failure }
+        if failure.retryAt != nil, !failure.concernsOnlyThisReport { cooldown = failure }
     }
 
     mutating func startSeparateReport(for details: IssueReportDetails) {

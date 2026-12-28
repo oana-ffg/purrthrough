@@ -16,6 +16,15 @@ enum IssueIntakeError: Error, Equatable {
 
     var isConflict: Bool { self == .conflict }
 
+    /// The service matched this report's ID or content, so its delay says nothing
+    /// about other reports. Rate limits and outages hold back every report.
+    var concernsOnlyThisReport: Bool {
+        switch self {
+        case .pending, .duplicateReport: true
+        default: false
+        }
+    }
+
     var message: String {
         switch self {
         case .version, .os: "Purrthrough couldn’t prepare its version information. You can report the issue on GitHub."
