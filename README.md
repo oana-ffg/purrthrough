@@ -48,7 +48,10 @@ Releases are signed with a Developer ID and notarized by Apple, so the app opens
 
 ## Privacy
 
-Purrthrough moves audio straight from the input to the output in memory. It never records, stores or uploads audio and has no analytics. The only network request is the update check against this repository's GitHub releases, which you can switch off with **Update Automatically**.
+Purrthrough moves audio straight from the input to the output in memory. It never records, stores or uploads audio and has no analytics. It makes only two kinds of network request:
+
+- **Update checks** against this repository's GitHub releases. Switch the automatic ones off with **Update Automatically**.
+- **Issue reports**, only when you submit one from **Report Issue…**. A report contains what you typed plus your app and macOS versions. Diagnostic logs are added only if you turn them on, after you can review them.
 
 ## How it works
 

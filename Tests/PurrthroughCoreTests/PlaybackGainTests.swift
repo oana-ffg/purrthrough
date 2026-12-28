@@ -31,6 +31,15 @@ struct PlaybackGainTests {
         #expect(left == [0.5] && right == [-0.5])
     }
 
+    @Test func fullVolumeLeavesLoudAudioUntouched() {
+        // Above the limiter knee, so sending unboosted audio through it would change these.
+        let gain = PlaybackGain(1)
+        var left: [Float] = [0.95, -1]
+        var right: [Float] = [-0.9, 1]
+        gain.apply(left: &left, right: &right, frames: 2)
+        #expect(left == [0.95, -1] && right == [-0.9, 1])
+    }
+
     @Test func clampsToTheSupportedRange() {
         let gain = PlaybackGain(10)
         #expect(gain.value == PlaybackGain.maximum)

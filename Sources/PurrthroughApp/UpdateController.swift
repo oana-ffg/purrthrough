@@ -6,7 +6,7 @@ import Sparkle
 /// With automatic updates on, Sparkle checks daily, downloads in the background
 /// and installs right away. Purrthrough relaunches by itself and resumes playing
 /// within a couple of seconds, so there is no reason to hold an update until quit.
-/// With them off, Purrthrough makes no network requests at all.
+/// With them off, Purrthrough never checks for updates on its own.
 @MainActor
 final class UpdateController: NSObject, @preconcurrency SPUUpdaterDelegate {
     private var controller: SPUStandardUpdaterController!
