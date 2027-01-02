@@ -224,4 +224,36 @@ struct IssueIntakeClientTests {
         await #expect(throws: CancellationError.self) { try await submission.value }
         #expect(await server.requests.map(\.httpMethod) == ["GET"])
     }
+
+    @Test func attachesOwnerBearerTokenOnlyToReportPostAndSurfacesUnauthorized() async throws {
+        let server = Server([.challenge("tok"), .receipt(201)])
+        let authed = IssueIntakeClient(
+            transport: { try await server.send($0) },
+            now: { Self.now },
+            ownerToken: { .present("test_owner_token_123\n") }
+        )
+        try await authed.submit(try attempt())
+        let requests = await server.requests
+        #expect(requests.count == 2)
+        #expect(requests[0].value(forHTTPHeaderField: "Authorization") == nil)
+        #expect(requests[1].value(forHTTPHeaderField: "Authorization") == "Bearer test_owner_token_123")
+
+        let rejected = Server([.challenge("tok2"), .failure(401, "unauthorized")])
+        let rejectingClient = IssueIntakeClient(
+            transport: { try await rejected.send($0) },
+            now: { Self.now },
+            ownerToken: { .present("revoked_token") }
+        )
+        await #expect(throws: IssueIntakeError.unauthorized) { try await rejectingClient.submit(try attempt()) }
+
+        let credFailServer = Server([.challenge("tok3")])
+        let credFailClient = IssueIntakeClient(
+            transport: { try await credFailServer.send($0) },
+            now: { Self.now },
+            ownerToken: { .failed }
+        )
+        await #expect(throws: IssueIntakeError.credentialError) { try await credFailClient.submit(try attempt()) }
+        #expect(await credFailServer.requests.map(\.httpMethod) == ["GET"])
+        #expect(IssueIntakeClient.validatedToken("bad token\r\n") == nil)
+    }
 }
