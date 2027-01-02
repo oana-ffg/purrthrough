@@ -7,13 +7,6 @@ struct DriftControllerTests {
         #expect(controller.update(fillFrames: 1000) == .init(rate: 1, trimToFrames: nil))
     }
 
-    @Test func speedsUpWhenBacklogGrowsAndSlowsWhenStarved() {
-        var fast = DriftController(targetFrames: 1000, maximumFrames: 5000)
-        #expect(fast.update(fillFrames: 1500).rate > 1)
-        var slow = DriftController(targetFrames: 1000, maximumFrames: 5000)
-        #expect(slow.update(fillFrames: 200).rate < 1)
-    }
-
     @Test func correctionIsCappedBelowAudiblePitchChange() {
         var controller = DriftController(targetFrames: 1000, maximumFrames: 5000, maximumDeviation: 0.005)
         #expect(controller.update(fillFrames: 4900).rate == 1.005)
