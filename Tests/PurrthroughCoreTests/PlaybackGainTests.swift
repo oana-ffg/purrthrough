@@ -24,11 +24,12 @@ struct PlaybackGainTests {
     }
 
     @Test func attenuationIsNotLimited() {
-        let gain = PlaybackGain(0.5)
+        // Scaled output exceeds the limiter knee, so sending attenuated audio through it would change these.
+        let gain = PlaybackGain(0.9)
         var left: [Float] = [1]
         var right: [Float] = [-1]
         gain.apply(left: &left, right: &right, frames: 1)
-        #expect(left == [0.5] && right == [-0.5])
+        #expect(left == [0.9] && right == [-0.9])
     }
 
     @Test func fullVolumeLeavesLoudAudioUntouched() {

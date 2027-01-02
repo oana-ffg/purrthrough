@@ -23,6 +23,8 @@ struct DriftControllerTests {
 
     @Test func cutsExcessLatencyImmediately() {
         var controller = DriftController(targetFrames: 1000, maximumFrames: 5000)
+        // Build a non-target smoothed backlog first so the trim must reset it.
+        #expect(controller.update(fillFrames: 4000).rate > 1)
         #expect(controller.update(fillFrames: 9000) == .init(rate: 1, trimToFrames: 1000))
         // Smoothing restarts from the target, not from the stale backlog.
         #expect(controller.update(fillFrames: 1000).rate == 1)
