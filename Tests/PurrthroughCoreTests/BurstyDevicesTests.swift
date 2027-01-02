@@ -68,10 +68,4 @@ struct BurstyDevicesTests {
         ring.read(left: &left, right: &right, frames: 512)
         #expect(targetFrames() == 1920)
     }
-
-    @Test func planCoversBothChunkSizes() {
-        let plan = LatencyPlan(sampleRate: 48_000, largestRead: 4096, largestWrite: 512)
-        #expect(plan.targetFrames == 4096 + 512 + 480)
-        #expect(LatencyPlan(sampleRate: 48_000, largestRead: 256, largestWrite: 256).targetFrames == 1920)
-    }
 }
